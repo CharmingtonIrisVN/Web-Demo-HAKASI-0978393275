@@ -1,0 +1,6 @@
+{
+  "name": "HAKASI – Smart Mobility & Healthcare",
+  "description": "Hộ kinh doanh thiết bị y tế HAKASI – Khám phá xe lăn điện HKS 06, HKS 03, HKS 02 Plus, HKS 01 Plus, so sánh thông số, tư vấn chọn xe, bảo hành và hỗ trợ kỹ thuật.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

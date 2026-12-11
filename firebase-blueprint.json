@@ -1,0 +1,362 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Staff role assignment document indexed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "sales", "technician", "editor"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "active", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated shopper profile with private read access.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "favoriteIds": { "type": "array", "description": "Up to 30 saved product IDs" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "ConsultationRequest": {
+      "title": "ConsultationRequest",
+      "description": "Customer consultation or quote request submitted via storefront.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 6, "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "type": { "type": "string", "enum": ["consultation", "quote"] },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 9, "maxLength": 20 },
+        "email": { "type": "string", "maxLength": 200 },
+        "productCode": { "type": "string", "maxLength": 80 },
+        "productName": { "type": "string", "maxLength": 160 },
+        "needGroup": { "type": "string", "maxLength": 120 },
+        "budget": { "type": "string", "maxLength": 80 },
+        "province": { "type": "string", "maxLength": 100 },
+        "message": { "type": "string", "maxLength": 2000 },
+        "preferredContactTime": { "type": "string", "maxLength": 80 },
+        "consentAccepted": { "type": "boolean" },
+        "source": { "type": "string", "maxLength": 80 },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Mới tiếp nhận",
+            "Đang tư vấn",
+            "Xác nhận nhu cầu",
+            "Đã gửi báo giá",
+            "Khách hàng xác nhận",
+            "Chuyển đơn hàng",
+            "Hoàn thành",
+            "Tạm hoãn",
+            "Không thành công"
+          ]
+        },
+        "assignedTo": { "type": "string", "maxLength": 120 },
+        "internalNote": { "type": "string", "maxLength": 2000 },
+        "emailStatus": { "type": "string", "maxLength": 120 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "type", "fullName", "phone", "consentAccepted", "status", "emailStatus", "isDemo", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer purchase order awaiting staff verification.",
+      "type": "object",
+      "properties": {
+        "orderCode": { "type": "string", "minLength": 6, "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "lookupHash": { "type": "string", "minLength": 16, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 9, "maxLength": 20 },
+        "email": { "type": "string", "maxLength": 200 },
+        "shippingAddress": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "deliveryMethod": { "type": "string", "maxLength": 80 },
+        "paymentMethod": { "type": "string", "enum": ["COD", "Chuyển khoản", "Đặt cọc theo xác nhận"] },
+        "paymentStatus": { "type": "string", "enum": ["Chưa thanh toán", "Chờ xác nhận", "Đã đặt cọc", "Đã thanh toán"] },
+        "status": { "type": "string", "enum": ["Chờ nhân viên xác nhận", "Đã xác nhận", "Đang giao", "Hoàn thành", "Đã hủy"] },
+        "itemCount": { "type": "integer" },
+        "subtotal": { "type": "number" },
+        "shippingFee": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "itemsSummary": { "type": "string", "maxLength": 1000 },
+        "note": { "type": "string", "maxLength": 1000 },
+        "emailStatus": { "type": "string", "maxLength": 120 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderCode", "lookupHash", "customerName", "phone", "shippingAddress", "deliveryMethod", "paymentMethod", "paymentStatus", "status", "itemCount", "subtotal", "shippingFee", "totalAmount", "itemsSummary", "isDemo", "createdAt", "updatedAt"]
+    },
+    "OrderLookup": {
+      "title": "OrderLookup",
+      "description": "Masked order status record indexed by SHA-256 hash of code + last 4 phone digits (get-only, no list).",
+      "type": "object",
+      "properties": {
+        "orderCode": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "maskedName": { "type": "string", "maxLength": 120 },
+        "maskedPhone": { "type": "string", "maxLength": 30 },
+        "status": { "type": "string", "maxLength": 80 },
+        "paymentStatus": { "type": "string", "maxLength": 80 },
+        "itemsSummary": { "type": "string", "maxLength": 1000 },
+        "totalAmount": { "type": "number" },
+        "isDemo": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderCode", "maskedName", "maskedPhone", "status", "paymentStatus", "itemsSummary", "totalAmount", "isDemo", "updatedAt"]
+    },
+    "WarrantyRecord": {
+      "title": "WarrantyRecord",
+      "description": "Admin-only full warranty record.",
+      "type": "object",
+      "properties": {
+        "warrantyCode": { "type": "string", "minLength": 4, "maxLength": 50 },
+        "serialNumber": { "type": "string", "maxLength": 60 },
+        "lookupHash": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "modelName": { "type": "string", "maxLength": 120 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "purchaseDate": { "type": "string", "maxLength": 30 },
+        "warrantyExpiry": { "type": "string", "maxLength": 60 },
+        "scope": { "type": "string", "maxLength": 600 },
+        "status": { "type": "string", "enum": ["Đang hiệu lực (Demo)", "Hết hạn (Demo)", "Chờ kích hoạt", "Đang tiếp nhận bảo hành"] },
+        "isDemo": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["warrantyCode", "serialNumber", "lookupHash", "modelName", "customerName", "phone", "purchaseDate", "warrantyExpiry", "scope", "status", "isDemo", "updatedAt"]
+    },
+    "WarrantyLookup": {
+      "title": "WarrantyLookup",
+      "description": "Masked warranty status record indexed by hashed code/serial + last 4 phone digits (get-only).",
+      "type": "object",
+      "properties": {
+        "warrantyCode": { "type": "string", "maxLength": 50 },
+        "maskedSerial": { "type": "string", "maxLength": 60 },
+        "maskedName": { "type": "string", "maxLength": 120 },
+        "modelName": { "type": "string", "maxLength": 120 },
+        "purchaseDate": { "type": "string", "maxLength": 30 },
+        "warrantyExpiry": { "type": "string", "maxLength": 60 },
+        "scope": { "type": "string", "maxLength": 600 },
+        "status": { "type": "string", "maxLength": 80 },
+        "isDemo": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["warrantyCode", "maskedSerial", "modelName", "purchaseDate", "warrantyExpiry", "scope", "status", "isDemo", "updatedAt"]
+    },
+    "ServiceRequest": {
+      "title": "ServiceRequest",
+      "description": "Inspection, repair, or maintenance booking request.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 6, "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 9, "maxLength": 20 },
+        "modelName": { "type": "string", "maxLength": 120 },
+        "serialNumber": { "type": "string", "maxLength": 60 },
+        "issueCategory": { "type": "string", "maxLength": 80 },
+        "safetyFlag": { "type": "boolean" },
+        "description": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "area": { "type": "string", "maxLength": 140 },
+        "preferredDate": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["Chờ xác nhận lịch hỗ trợ", "Đã liên hệ", "Đang kiểm tra", "Hoàn thành", "Đã hủy"] },
+        "emailStatus": { "type": "string", "maxLength": 120 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "fullName", "phone", "modelName", "issueCategory", "safetyFlag", "description", "status", "emailStatus", "isDemo", "createdAt", "updatedAt"]
+    },
+    "DealerRequest": {
+      "title": "DealerRequest",
+      "description": "Dealer and distribution partnership inquiry.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 6, "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "businessName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "contactName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 9, "maxLength": 20 },
+        "email": { "type": "string", "maxLength": 200 },
+        "region": { "type": "string", "maxLength": 120 },
+        "productInterest": { "type": "string", "maxLength": 240 },
+        "orderVolume": { "type": "string", "maxLength": 160 },
+        "proposal": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["Mới tiếp nhận", "Đang trao đổi", "Đã duyệt", "Tạm hoãn", "Từ chối"] },
+        "emailStatus": { "type": "string", "maxLength": 120 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "businessName", "contactName", "phone", "region", "status", "emailStatus", "isDemo", "createdAt", "updatedAt"]
+    },
+    "ProductReview": {
+      "title": "ProductReview",
+      "description": "Moderated customer review for a product model.",
+      "type": "object",
+      "properties": {
+        "productSlug": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-z0-9\\-]+$" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "rating": { "type": "integer" },
+        "comment": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "verifiedPurchase": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "adminReply": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productSlug", "authorName", "rating", "comment", "verifiedPurchase", "status", "createdAt"]
+    },
+    "SerialNumberRecord": {
+      "title": "SerialNumberRecord",
+      "description": "Admin-managed inventory unit tracked by unique serial number.",
+      "type": "object",
+      "properties": {
+        "serial": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[A-Z0-9\\-]+$" },
+        "modelCode": { "type": "string", "maxLength": 60 },
+        "sku": { "type": "string", "maxLength": 60 },
+        "receivedDate": { "type": "string", "maxLength": 30 },
+        "supplier": { "type": "string", "maxLength": 140 },
+        "status": { "type": "string", "enum": ["Nhập kho", "Có sẵn", "Giữ hàng", "Đã bán", "Bàn giao", "Đang bảo hành", "Đang kiểm tra", "Hàng lỗi"] },
+        "orderCode": { "type": "string", "maxLength": 50 },
+        "holdExpiresAt": { "type": "string", "maxLength": 40 },
+        "note": { "type": "string", "maxLength": 500 },
+        "isDemo": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["serial", "modelCode", "sku", "receivedDate", "status", "isDemo", "updatedAt"]
+    },
+    "CmsArticle": {
+      "title": "CmsArticle",
+      "description": "Structured block-based Knowledge Center article with editorial approval status.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 2, "maxLength": 140, "pattern": "^[a-z0-9\\-]+$" },
+        "title": { "type": "string", "minLength": 4, "maxLength": 200 },
+        "metaDescription": { "type": "string", "maxLength": 320 },
+        "categorySlug": { "type": "string", "maxLength": 80 },
+        "summary": { "type": "string", "maxLength": 600 },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "reviewerName": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["Bản nháp", "Kiểm tra dữ liệu", "Kiểm duyệt chuyên môn", "Phê duyệt", "Xuất bản"] },
+        "blocks": { "type": "array", "description": "Up to 40 structured content blocks" },
+        "isAiDraft": { "type": "boolean" },
+        "version": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "title", "categorySlug", "summary", "authorName", "status", "blocks", "version", "updatedAt"]
+    },
+    "ProductOverride": {
+      "title": "ProductOverride",
+      "description": "Admin-edited verified fields overriding default catalog item.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 2, "maxLength": 120, "pattern": "^[a-z0-9\\-]+$" },
+        "price": { "type": "number" },
+        "hasPrice": { "type": "boolean" },
+        "stockStatus": { "type": "string", "maxLength": 80 },
+        "shortDescription": { "type": "string", "maxLength": 600 },
+        "visible": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "hasPrice", "stockStatus", "visible", "updatedAt"]
+    },
+    "SiteSetting": {
+      "title": "SiteSetting",
+      "description": "Publicly readable storefront configuration edited only by admins.",
+      "type": "object",
+      "properties": {
+        "verifiedAddress": { "type": "string", "maxLength": 300 },
+        "taxCode": { "type": "string", "maxLength": 50 },
+        "officialZaloUrl": { "type": "string", "maxLength": 240 },
+        "hiddenSections": { "type": "array", "description": "Up to 25 hidden homepage section keys" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["verifiedAddress", "officialZaloUrl", "hiddenSections", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Append-only admin action audit trail.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 200 },
+        "action": { "type": "string", "maxLength": 100 },
+        "target": { "type": "string", "maxLength": 160 },
+        "detail": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "target", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized staff members and their RBAC role."
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private authenticated user profiles and saved favorites."
+    },
+    "/consultation_requests/{reqId}": {
+      "schema": { "$ref": "#/entities/ConsultationRequest" },
+      "description": "Customer consultation and quote submissions (write-once public create, admin read/manage)."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders awaiting confirmation (PII restricted to owner or admin)."
+    },
+    "/order_lookups/{lookupHash}": {
+      "schema": { "$ref": "#/entities/OrderLookup" },
+      "description": "Hashed masked order tracking projections (direct get only, no listing)."
+    },
+    "/warranty_records/{warrantyId}": {
+      "schema": { "$ref": "#/entities/WarrantyRecord" },
+      "description": "Full warranty records accessible strictly by staff admins."
+    },
+    "/warranty_lookups/{lookupHash}": {
+      "schema": { "$ref": "#/entities/WarrantyLookup" },
+      "description": "Hashed masked warranty projections (direct get only, no listing)."
+    },
+    "/service_requests/{reqId}": {
+      "schema": { "$ref": "#/entities/ServiceRequest" },
+      "description": "Maintenance and inspection scheduling submissions."
+    },
+    "/dealer_requests/{reqId}": {
+      "schema": { "$ref": "#/entities/DealerRequest" },
+      "description": "Dealer cooperation inquiries."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/ProductReview" },
+      "description": "Customer reviews requiring admin approval before public display."
+    },
+    "/serial_numbers/{serialId}": {
+      "schema": { "$ref": "#/entities/SerialNumberRecord" },
+      "description": "Per-unit warehouse inventory and serial lifecycle tracking."
+    },
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/CmsArticle" },
+      "description": "Knowledge Center articles created in the CMS block editor."
+    },
+    "/products_overrides/{productId}": {
+      "schema": { "$ref": "#/entities/ProductOverride" },
+      "description": "Admin overrides for product availability, verified price, and visibility."
+    },
+    "/site_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSetting" },
+      "description": "Public storefront toggles and verified business fields."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable admin operation history."
+    }
+  }
+}

@@ -1,0 +1,553 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'minhtuannasani@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
+      );
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'active', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'active', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 200 &&
+        isOptionalString(data, 'displayName', 120) &&
+        data.role in ['admin', 'sales', 'technician', 'editor'] &&
+        data.active is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'favoriteIds', 'createdAt', 'updatedAt']) &&
+        data.uid == uid &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        isOptionalString(data, 'email', 200) &&
+        (!('favoriteIds' in data) || (
+          data.favoriteIds is list &&
+          data.favoriteIds.size() <= 30 &&
+          (data.favoriteIds.size() == 0 || data.favoriteIds[0] is string)
+        )) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidConsultation(data) {
+      return data.keys().hasAll([
+          'code', 'type', 'fullName', 'phone', 'consentAccepted',
+          'status', 'emailStatus', 'isDemo', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'code', 'type', 'fullName', 'phone', 'email', 'productCode', 'productName',
+          'needGroup', 'budget', 'province', 'message', 'preferredContactTime',
+          'consentAccepted', 'source', 'status', 'assignedTo', 'internalNote',
+          'emailStatus', 'isDemo', 'createdAt', 'updatedAt'
+        ]) &&
+        data.code is string && data.code.size() >= 6 && data.code.size() <= 40 && data.code.matches('^[A-Z0-9\\-]+$') &&
+        data.type in ['consultation', 'quote'] &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+        data.phone is string && data.phone.size() >= 9 && data.phone.size() <= 20 &&
+        isOptionalString(data, 'email', 200) &&
+        isOptionalString(data, 'productCode', 80) &&
+        isOptionalString(data, 'productName', 160) &&
+        isOptionalString(data, 'needGroup', 120) &&
+        isOptionalString(data, 'budget', 80) &&
+        isOptionalString(data, 'province', 100) &&
+        isOptionalString(data, 'message', 2000) &&
+        isOptionalString(data, 'preferredContactTime', 80) &&
+        data.consentAccepted == true &&
+        isOptionalString(data, 'source', 80) &&
+        data.status in [
+          'Mới tiếp nhận', 'Đang tư vấn', 'Xác nhận nhu cầu', 'Đã gửi báo giá',
+          'Khách hàng xác nhận', 'Chuyển đơn hàng', 'Hoàn thành', 'Tạm hoãn', 'Không thành công'
+        ] &&
+        isOptionalString(data, 'assignedTo', 120) &&
+        isOptionalString(data, 'internalNote', 2000) &&
+        data.emailStatus is string && data.emailStatus.size() <= 120 &&
+        data.isDemo is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderCode', 'lookupHash', 'customerName', 'phone', 'shippingAddress',
+          'deliveryMethod', 'paymentMethod', 'paymentStatus', 'status',
+          'itemCount', 'subtotal', 'shippingFee', 'totalAmount', 'itemsSummary',
+          'isDemo', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderCode', 'lookupHash', 'ownerUid', 'customerName', 'phone', 'email',
+          'shippingAddress', 'deliveryMethod', 'paymentMethod', 'paymentStatus', 'status',
+          'itemCount', 'subtotal', 'shippingFee', 'totalAmount', 'itemsSummary',
+          'note', 'emailStatus', 'isDemo', 'createdAt', 'updatedAt'
+        ]) &&
+        data.orderCode is string && data.orderCode.size() >= 6 && data.orderCode.size() <= 40 && data.orderCode.matches('^[A-Z0-9\\-]+$') &&
+        isValidId(data.lookupHash) && data.lookupHash.size() >= 16 &&
+        isOptionalString(data, 'ownerUid', 128) &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120 &&
+        data.phone is string && data.phone.size() >= 9 && data.phone.size() <= 20 &&
+        isOptionalString(data, 'email', 200) &&
+        data.shippingAddress is string && data.shippingAddress.size() >= 5 && data.shippingAddress.size() <= 400 &&
+        data.deliveryMethod is string && data.deliveryMethod.size() >= 2 && data.deliveryMethod.size() <= 80 &&
+        data.paymentMethod in ['COD', 'Chuyển khoản', 'Đặt cọc theo xác nhận'] &&
+        data.paymentStatus in ['Chưa thanh toán', 'Chờ xác nhận', 'Đã đặt cọc', 'Đã thanh toán'] &&
+        data.status in ['Chờ nhân viên xác nhận', 'Đã xác nhận', 'Đang giao', 'Hoàn thành', 'Đã hủy'] &&
+        data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 50 &&
+        data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 5000000000 &&
+        data.shippingFee is number && data.shippingFee >= 0 && data.shippingFee <= 100000000 &&
+        data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 5100000000 &&
+        data.itemsSummary is string && data.itemsSummary.size() >= 2 && data.itemsSummary.size() <= 1000 &&
+        isOptionalString(data, 'note', 1000) &&
+        isOptionalString(data, 'emailStatus', 120) &&
+        data.isDemo is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrderLookup(data) {
+      return data.keys().hasAll([
+          'orderCode', 'maskedName', 'maskedPhone', 'status',
+          'paymentStatus', 'itemsSummary', 'totalAmount', 'isDemo', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderCode', 'maskedName', 'maskedPhone', 'status',
+          'paymentStatus', 'itemsSummary', 'totalAmount', 'isDemo', 'updatedAt'
+        ]) &&
+        data.orderCode is string && data.orderCode.size() >= 6 && data.orderCode.size() <= 40 && data.orderCode.matches('^[A-Z0-9\\-]+$') &&
+        data.maskedName is string && data.maskedName.size() >= 2 && data.maskedName.size() <= 120 &&
+        data.maskedPhone is string && data.maskedPhone.size() >= 4 && data.maskedPhone.size() <= 30 &&
+        data.status is string && data.status.size() <= 80 &&
+        data.paymentStatus is string && data.paymentStatus.size() <= 80 &&
+        data.itemsSummary is string && data.itemsSummary.size() <= 1000 &&
+        data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 5100000000 &&
+        data.isDemo is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWarrantyRecord(data) {
+      return data.keys().hasAll([
+          'warrantyCode', 'serialNumber', 'lookupHash', 'modelName', 'customerName',
+          'phone', 'purchaseDate', 'warrantyExpiry', 'scope', 'status', 'isDemo', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'warrantyCode', 'serialNumber', 'lookupHash', 'modelName', 'customerName',
+          'phone', 'purchaseDate', 'warrantyExpiry', 'scope', 'status', 'isDemo', 'updatedAt'
+        ]) &&
+        data.warrantyCode is string && data.warrantyCode.size() >= 4 && data.warrantyCode.size() <= 50 &&
+        data.serialNumber is string && data.serialNumber.size() <= 60 &&
+        isValidId(data.lookupHash) && data.lookupHash.size() >= 16 &&
+        data.modelName is string && data.modelName.size() <= 120 &&
+        data.customerName is string && data.customerName.size() <= 120 &&
+        data.phone is string && data.phone.size() <= 20 &&
+        data.purchaseDate is string && data.purchaseDate.size() <= 30 &&
+        data.warrantyExpiry is string && data.warrantyExpiry.size() <= 60 &&
+        data.scope is string && data.scope.size() <= 600 &&
+        data.status in ['Đang hiệu lực (Demo)', 'Hết hạn (Demo)', 'Chờ kích hoạt', 'Đang tiếp nhận bảo hành'] &&
+        data.isDemo is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWarrantyLookup(data) {
+      return data.keys().hasAll([
+          'warrantyCode', 'maskedSerial', 'modelName', 'purchaseDate',
+          'warrantyExpiry', 'scope', 'status', 'isDemo', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'warrantyCode', 'maskedSerial', 'maskedName', 'modelName', 'purchaseDate',
+          'warrantyExpiry', 'scope', 'status', 'isDemo', 'updatedAt'
+        ]) &&
+        data.warrantyCode is string && data.warrantyCode.size() <= 50 &&
+        data.maskedSerial is string && data.maskedSerial.size() <= 60 &&
+        isOptionalString(data, 'maskedName', 120) &&
+        data.modelName is string && data.modelName.size() <= 120 &&
+        data.purchaseDate is string && data.purchaseDate.size() <= 30 &&
+        data.warrantyExpiry is string && data.warrantyExpiry.size() <= 60 &&
+        data.scope is string && data.scope.size() <= 600 &&
+        data.status is string && data.status.size() <= 80 &&
+        data.isDemo is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidServiceRequest(data) {
+      return data.keys().hasAll([
+          'code', 'fullName', 'phone', 'modelName', 'issueCategory',
+          'safetyFlag', 'description', 'status', 'emailStatus', 'isDemo', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'code', 'fullName', 'phone', 'modelName', 'serialNumber', 'issueCategory',
+          'safetyFlag', 'description', 'area', 'preferredDate', 'status',
+          'emailStatus', 'isDemo', 'createdAt', 'updatedAt'
+        ]) &&
+        data.code is string && data.code.size() >= 6 && data.code.size() <= 40 && data.code.matches('^[A-Z0-9\\-]+$') &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+        data.phone is string && data.phone.size() >= 9 && data.phone.size() <= 20 &&
+        data.modelName is string && data.modelName.size() >= 1 && data.modelName.size() <= 120 &&
+        isOptionalString(data, 'serialNumber', 60) &&
+        data.issueCategory is string && data.issueCategory.size() >= 2 && data.issueCategory.size() <= 80 &&
+        data.safetyFlag is bool &&
+        data.description is string && data.description.size() >= 5 && data.description.size() <= 2000 &&
+        isOptionalString(data, 'area', 140) &&
+        isOptionalString(data, 'preferredDate', 40) &&
+        data.status in ['Chờ xác nhận lịch hỗ trợ', 'Đã liên hệ', 'Đang kiểm tra', 'Hoàn thành', 'Đã hủy'] &&
+        data.emailStatus is string && data.emailStatus.size() <= 120 &&
+        data.isDemo is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDealerRequest(data) {
+      return data.keys().hasAll([
+          'code', 'businessName', 'contactName', 'phone', 'region',
+          'status', 'emailStatus', 'isDemo', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'code', 'businessName', 'contactName', 'phone', 'email', 'region',
+          'productInterest', 'orderVolume', 'proposal', 'status',
+          'emailStatus', 'isDemo', 'createdAt', 'updatedAt'
+        ]) &&
+        data.code is string && data.code.size() >= 6 && data.code.size() <= 40 && data.code.matches('^[A-Z0-9\\-]+$') &&
+        data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 160 &&
+        data.contactName is string && data.contactName.size() >= 2 && data.contactName.size() <= 120 &&
+        data.phone is string && data.phone.size() >= 9 && data.phone.size() <= 20 &&
+        isOptionalString(data, 'email', 200) &&
+        data.region is string && data.region.size() >= 2 && data.region.size() <= 120 &&
+        isOptionalString(data, 'productInterest', 240) &&
+        isOptionalString(data, 'orderVolume', 160) &&
+        isOptionalString(data, 'proposal', 2000) &&
+        data.status in ['Mới tiếp nhận', 'Đang trao đổi', 'Đã duyệt', 'Tạm hoãn', 'Từ chối'] &&
+        data.emailStatus is string && data.emailStatus.size() <= 120 &&
+        data.isDemo is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll([
+          'productSlug', 'authorName', 'rating', 'comment',
+          'verifiedPurchase', 'status', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'productSlug', 'authorName', 'rating', 'comment',
+          'verifiedPurchase', 'status', 'adminReply', 'createdAt'
+        ]) &&
+        data.productSlug is string && data.productSlug.size() >= 2 && data.productSlug.size() <= 100 && data.productSlug.matches('^[a-z0-9\\-]+$') &&
+        data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80 &&
+        data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+        data.comment is string && data.comment.size() >= 5 && data.comment.size() <= 1500 &&
+        data.verifiedPurchase is bool &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        isOptionalString(data, 'adminReply', 1000) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSerialRecord(data) {
+      return data.keys().hasAll(['serial', 'modelCode', 'sku', 'receivedDate', 'status', 'isDemo', 'updatedAt']) &&
+        data.keys().hasOnly(['serial', 'modelCode', 'sku', 'receivedDate', 'supplier', 'status', 'orderCode', 'holdExpiresAt', 'note', 'isDemo', 'updatedAt']) &&
+        data.serial is string && data.serial.size() >= 3 && data.serial.size() <= 64 && data.serial.matches('^[A-Z0-9\\-]+$') &&
+        data.modelCode is string && data.modelCode.size() >= 1 && data.modelCode.size() <= 60 &&
+        data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 60 &&
+        data.receivedDate is string && data.receivedDate.size() <= 30 &&
+        isOptionalString(data, 'supplier', 140) &&
+        data.status in ['Nhập kho', 'Có sẵn', 'Giữ hàng', 'Đã bán', 'Bàn giao', 'Đang bảo hành', 'Đang kiểm tra', 'Hàng lỗi'] &&
+        isOptionalString(data, 'orderCode', 50) &&
+        isOptionalString(data, 'holdExpiresAt', 40) &&
+        isOptionalString(data, 'note', 500) &&
+        data.isDemo is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidArticle(data) {
+      return data.keys().hasAll(['slug', 'title', 'categorySlug', 'summary', 'authorName', 'status', 'blocks', 'version', 'updatedAt']) &&
+        data.keys().hasOnly(['slug', 'title', 'metaDescription', 'categorySlug', 'summary', 'authorName', 'reviewerName', 'status', 'blocks', 'isAiDraft', 'version', 'updatedAt']) &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 140 && data.slug.matches('^[a-z0-9\\-]+$') &&
+        data.title is string && data.title.size() >= 4 && data.title.size() <= 200 &&
+        isOptionalString(data, 'metaDescription', 320) &&
+        data.categorySlug is string && data.categorySlug.size() >= 2 && data.categorySlug.size() <= 80 &&
+        data.summary is string && data.summary.size() <= 600 &&
+        data.authorName is string && data.authorName.size() <= 100 &&
+        isOptionalString(data, 'reviewerName', 100) &&
+        data.status in ['Bản nháp', 'Kiểm tra dữ liệu', 'Kiểm duyệt chuyên môn', 'Phê duyệt', 'Xuất bản'] &&
+        data.blocks is list && data.blocks.size() <= 40 &&
+        (data.blocks.size() == 0 || data.blocks[0] is map) &&
+        (!('isAiDraft' in data) || data.isAiDraft is bool) &&
+        data.version is int && data.version >= 1 && data.version <= 1000 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProductOverride(data) {
+      return data.keys().hasAll(['slug', 'hasPrice', 'stockStatus', 'visible', 'updatedAt']) &&
+        data.keys().hasOnly(['slug', 'price', 'hasPrice', 'stockStatus', 'shortDescription', 'visible', 'updatedAt']) &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 120 && data.slug.matches('^[a-z0-9\\-]+$') &&
+        (!('price' in data) || (data.price is number && data.price >= 0 && data.price <= 2000000000)) &&
+        data.hasPrice is bool &&
+        data.stockStatus is string && data.stockStatus.size() <= 80 &&
+        isOptionalString(data, 'shortDescription', 600) &&
+        data.visible is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSiteSetting(data) {
+      return data.keys().hasAll(['verifiedAddress', 'officialZaloUrl', 'hiddenSections', 'updatedAt']) &&
+        data.keys().hasOnly(['verifiedAddress', 'taxCode', 'officialZaloUrl', 'hiddenSections', 'updatedAt']) &&
+        data.verifiedAddress is string && data.verifiedAddress.size() <= 300 &&
+        isOptionalString(data, 'taxCode', 50) &&
+        data.officialZaloUrl is string && data.officialZaloUrl.size() <= 240 &&
+        data.hiddenSections is list && data.hiddenSections.size() <= 25 &&
+        (data.hiddenSections.size() == 0 || data.hiddenSections[0] is string) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['actorUid', 'actorEmail', 'action', 'target', 'createdAt']) &&
+        data.keys().hasOnly(['actorUid', 'actorEmail', 'action', 'target', 'detail', 'createdAt']) &&
+        data.actorUid == request.auth.uid &&
+        data.actorEmail is string && data.actorEmail.size() <= 200 &&
+        data.action is string && data.action.size() >= 2 && data.action.size() <= 100 &&
+        data.target is string && data.target.size() >= 1 && data.target.size() <= 160 &&
+        isOptionalString(data, 'detail', 500) &&
+        data.createdAt is timestamp;
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && isValidAdminUser(incoming()) && isBootstrapAdmin() && incoming().createdAt == request.time;
+      allow update: if isValidId(uid) && isValidAdminUser(incoming()) && isBootstrapAdmin() &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'active']);
+      allow delete: if isValidId(uid) && isBootstrapAdmin();
+    }
+
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && isOwner(uid) && isValidUserProfile(incoming(), uid) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(uid) && isValidUserProfile(incoming(), uid) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (isOwner(uid) || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'favoriteIds', 'updatedAt']);
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    match /consultation_requests/{reqId} {
+      allow get: if isValidId(reqId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(reqId) &&
+        isValidConsultation(incoming()) &&
+        incoming().status == 'Mới tiếp nhận' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (incoming().isDemo == false || isAdmin());
+      allow update: if isValidId(reqId) &&
+        isValidConsultation(incoming()) &&
+        isAdmin() &&
+        incoming().code == existing().code &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'assignedTo', 'internalNote', 'emailStatus', 'updatedAt']);
+      allow delete: if isValidId(reqId) && isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (isAdmin() || (isVerifiedUser() && 'ownerUid' in existing() && existing().ownerUid == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && 'ownerUid' in existing() && existing().ownerUid == request.auth.uid);
+      allow create: if isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        orderId == incoming().orderCode &&
+        incoming().status == 'Chờ nhân viên xác nhận' &&
+        incoming().paymentStatus in ['Chưa thanh toán', 'Chờ xác nhận'] &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (!('ownerUid' in incoming()) || incoming().ownerUid == '' || (isVerifiedUser() && incoming().ownerUid == request.auth.uid)) &&
+        existsAfter(/databases/$(database)/documents/order_lookups/$(incoming().lookupHash));
+      allow update: if isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        isAdmin() &&
+        incoming().orderCode == existing().orderCode &&
+        incoming().lookupHash == existing().lookupHash &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'note', 'emailStatus', 'updatedAt']);
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    match /order_lookups/{lookupHash} {
+      allow get: if isValidId(lookupHash) && lookupHash.size() >= 16;
+      allow list: if false;
+      allow create: if isValidId(lookupHash) && lookupHash.size() >= 16 &&
+        isValidOrderLookup(incoming()) &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || existsAfter(/databases/$(database)/documents/orders/$(incoming().orderCode)));
+      allow update: if isValidId(lookupHash) && isValidOrderLookup(incoming()) && isAdmin() &&
+        incoming().orderCode == existing().orderCode &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'updatedAt']);
+      allow delete: if isValidId(lookupHash) && isAdmin();
+    }
+
+    match /warranty_records/{warrantyId} {
+      allow get: if isValidId(warrantyId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(warrantyId) && isValidWarrantyRecord(incoming()) && isAdmin() && incoming().updatedAt == request.time;
+      allow update: if isValidId(warrantyId) && isValidWarrantyRecord(incoming()) && isAdmin() &&
+        incoming().warrantyCode == existing().warrantyCode &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['warrantyExpiry', 'scope', 'status', 'updatedAt']);
+      allow delete: if isValidId(warrantyId) && isAdmin();
+    }
+
+    match /warranty_lookups/{lookupHash} {
+      allow get: if isValidId(lookupHash) && lookupHash.size() >= 16;
+      allow list: if false;
+      allow create: if isValidId(lookupHash) && lookupHash.size() >= 16 && isValidWarrantyLookup(incoming()) && isAdmin() && incoming().updatedAt == request.time;
+      allow update: if isValidId(lookupHash) && isValidWarrantyLookup(incoming()) && isAdmin() &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['warrantyExpiry', 'scope', 'status', 'updatedAt']);
+      allow delete: if isValidId(lookupHash) && isAdmin();
+    }
+
+    match /service_requests/{reqId} {
+      allow get: if isValidId(reqId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(reqId) &&
+        isValidServiceRequest(incoming()) &&
+        incoming().status == 'Chờ xác nhận lịch hỗ trợ' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (incoming().isDemo == false || isAdmin());
+      allow update: if isValidId(reqId) && isValidServiceRequest(incoming()) && isAdmin() &&
+        incoming().code == existing().code &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'emailStatus', 'updatedAt']);
+      allow delete: if isValidId(reqId) && isAdmin();
+    }
+
+    match /dealer_requests/{reqId} {
+      allow get: if isValidId(reqId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(reqId) &&
+        isValidDealerRequest(incoming()) &&
+        incoming().status == 'Mới tiếp nhận' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (incoming().isDemo == false || isAdmin());
+      allow update: if isValidId(reqId) && isValidDealerRequest(incoming()) && isAdmin() &&
+        incoming().code == existing().code &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'emailStatus', 'updatedAt']);
+      allow delete: if isValidId(reqId) && isAdmin();
+    }
+
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (existing().status == 'approved' || isAdmin());
+      allow list: if existing().status == 'approved' || isAdmin();
+      allow create: if isValidId(reviewId) &&
+        isValidReview(incoming()) &&
+        incoming().status == 'pending' &&
+        incoming().verifiedPurchase == false &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(reviewId) && isValidReview(incoming()) && isAdmin() &&
+        incoming().productSlug == existing().productSlug &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'verifiedPurchase', 'adminReply']);
+      allow delete: if isValidId(reviewId) && isAdmin();
+    }
+
+    match /serial_numbers/{serialId} {
+      allow get: if isValidId(serialId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(serialId) && isValidSerialRecord(incoming()) && isAdmin() && incoming().updatedAt == request.time;
+      allow update: if isValidId(serialId) && isValidSerialRecord(incoming()) && isAdmin() &&
+        incoming().serial == existing().serial &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'orderCode', 'holdExpiresAt', 'note', 'updatedAt']);
+      allow delete: if isValidId(serialId) && isAdmin();
+    }
+
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId) && (existing().status == 'Xuất bản' || isAdmin());
+      allow list: if existing().status == 'Xuất bản' || isAdmin();
+      allow create: if isValidId(articleId) && isValidArticle(incoming()) && isAdmin() && incoming().updatedAt == request.time;
+      allow update: if isValidId(articleId) && isValidArticle(incoming()) && isAdmin() &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'metaDescription', 'categorySlug', 'summary', 'reviewerName', 'status', 'blocks', 'version', 'updatedAt']);
+      allow delete: if isValidId(articleId) && isAdmin();
+    }
+
+    match /products_overrides/{productId} {
+      allow get: if isValidId(productId) && (existing().visible == true || isAdmin());
+      allow list: if existing().visible == true || isAdmin();
+      allow create: if isValidId(productId) && isValidProductOverride(incoming()) && isAdmin() && incoming().updatedAt == request.time;
+      allow update: if isValidId(productId) && isValidProductOverride(incoming()) && isAdmin() &&
+        incoming().slug == existing().slug &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['price', 'hasPrice', 'stockStatus', 'shortDescription', 'visible', 'updatedAt']);
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    match /site_settings/{settingId} {
+      allow get: if settingId == 'public_config' || (isValidId(settingId) && isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(settingId) && isValidSiteSetting(incoming()) && isAdmin() && incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId) && isValidSiteSetting(incoming()) && isAdmin() &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['verifiedAddress', 'taxCode', 'officialZaloUrl', 'hiddenSections', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /audit_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) && isValidAuditLog(incoming()) && isAdmin() && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}
