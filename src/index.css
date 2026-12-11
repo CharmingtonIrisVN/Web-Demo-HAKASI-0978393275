@@ -1,0 +1,344 @@
+@import "tailwindcss";
+
+:root {
+  /* Official HAKASI Royal Blue – Sky Cyan – Lime Green Premium System */
+  --brand-primary: #073a9b;
+  --brand-secondary: #005bcb;
+  --brand-accent: #008ce5;
+  --brand-cyan: #00b9e8;
+  --brand-green: #65c900;
+  --brand-green-deep: #389500;
+  --brand-ice: #ddf3ff;
+  --brand-soft-lime: #eff8e8;
+  --brand-navy: #142d49;
+  --background-light: #f5f8fc;
+  --text-primary: #142d49;
+  --text-muted: #47607b;
+  --border-subtle: #dce9f7;
+  --gradient-hakasi: linear-gradient(135deg, #073a9b 0%, #005bcb 42%, #008ce5 75%, #00b9e8 100%);
+  --gradient-hero: linear-gradient(115deg, #ffffff 0%, #f5fbff 48%, #ddf3ff 100%);
+  --gradient-wave: linear-gradient(90deg, #073a9b 0%, #008ce5 52%, #00b9e8 78%, #65c900 100%);
+
+  /* Legacy tokens harmonized to the official HAKASI brand system */
+  --hakasi-deep-blue: #073a9b;
+  --hakasi-health-blue: #005bcb;
+  --hakasi-tech-blue: #008ce5;
+  --hakasi-cyan: #00b9e8;
+  --hakasi-green: #389500;
+  --hakasi-lime: #65c900;
+  --hakasi-soft-green: #eff8e8;
+  --hakasi-ice-blue: #ddf3ff;
+  --hakasi-light-gray: #f5f8fc;
+  --hakasi-border: #dce9f7;
+  --hakasi-white: #ffffff;
+  --hakasi-text: #142d49;
+  --hakasi-text-muted: #47607b;
+  --hakasi-orange: #f97316;
+  --hakasi-orange-hover: #ea580c;
+  --hakasi-danger: #c62828;
+  --hakasi-danger-bg: #fdecec;
+  --hakasi-font-sans: "Be Vietnam Pro", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --hakasi-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --hakasi-container: 1320px;
+  --hakasi-radius-sm: 6px;
+  --hakasi-radius-md: 10px;
+  --hakasi-radius-lg: 12px;
+  --hakasi-radius-xl: 16px;
+  --hakasi-shadow-sm: 0 1px 3px rgba(7, 58, 155, 0.06);
+  --hakasi-shadow-md: 0 8px 24px rgba(7, 58, 155, 0.08);
+  --hakasi-shadow-lg: 0 18px 42px rgba(7, 58, 155, 0.13);
+  --hakasi-font-scale: 1;
+}
+
+html {
+  font-family: var(--hakasi-font-sans);
+  font-size: calc(16px * var(--hakasi-font-scale));
+  color: var(--text-primary);
+  background-color: var(--hakasi-white);
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  background-color: var(--hakasi-white);
+  color: var(--text-primary);
+  line-height: 1.6;
+  overflow-x: clip;
+}
+
+.font-mono-tabular {
+  font-family: var(--hakasi-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.hakasi-container {
+  width: 100%;
+  max-width: var(--hakasi-container);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+@media (min-width: 768px) {
+  .hakasi-container {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+.bg-hakasi-gradient {
+  background-image: var(--gradient-hakasi);
+}
+
+.bg-hakasi-hero {
+  background-image: var(--gradient-hero);
+}
+
+/* WCAG 2.2 AA visible focus indicator */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+/* High contrast accessibility mode */
+html.hakasi-high-contrast {
+  --brand-primary: #002166;
+  --brand-secondary: #003b94;
+  --brand-accent: #005ca8;
+  --brand-green-deep: #1f5c00;
+  --hakasi-deep-blue: #002166;
+  --hakasi-health-blue: #003b94;
+  --hakasi-tech-blue: #005ca8;
+  --hakasi-green: #1f5c00;
+  --hakasi-border: #2c4a70;
+  --border-subtle: #2c4a70;
+  --hakasi-text: #081524;
+  --text-primary: #081524;
+  --hakasi-text-muted: #1b3654;
+  --text-muted: #1b3654;
+  --hakasi-light-gray: #eef4fb;
+  --background-light: #eef4fb;
+  --hakasi-ice-blue: #cceaff;
+  --brand-ice: #cceaff;
+}
+
+html.hakasi-high-contrast a,
+html.hakasi-high-contrast button {
+  text-underline-offset: 3px;
+}
+
+/* Reduced motion utility & media query */
+html.hakasi-reduced-motion *,
+html.hakasi-reduced-motion *::before,
+html.hakasi-reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Gentle vertical float for hero product frame (compositor-only) */
+@keyframes hakasi-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+.animate-hakasi-float {
+  animation: hakasi-float 7s ease-in-out infinite;
+}
+
+/* Header brand logo subtle entrance */
+@keyframes hakasi-logo-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-logo-in {
+  animation: hakasi-logo-in 350ms ease-out both;
+}
+
+/* Gallery & hero smooth crossfade */
+@keyframes hakasi-crossfade {
+  from {
+    opacity: 0;
+    transform: scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-crossfade {
+  animation: hakasi-crossfade 200ms ease-out both;
+}
+
+@keyframes hakasi-hero-fade {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-hero-fade {
+  animation: hakasi-hero-fade 550ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes hakasi-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-hero-progress {
+  transform-origin: left center;
+  animation-name: hakasi-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+/* Finite subtle hotspot ring pulse (2 cycles) */
+@keyframes hakasi-hotspot-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
+.animate-hotspot-once {
+  animation: hakasi-hotspot-ring 1.8s cubic-bezier(0.16, 1, 0.3, 1) 2;
+}
+
+/* Modal / dropdown transitions */
+@keyframes hakasi-modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+.animate-modal-in {
+  animation: hakasi-modal-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes hakasi-fade-slide {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-fade-slide {
+  animation: hakasi-fade-slide 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes hakasi-col-in {
+  from {
+    opacity: 0;
+    transform: translate3d(8px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-col-in {
+  animation: hakasi-col-in 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* White studio blend utility for product photos placed over pure/tinted bright hero surfaces */
+.hakasi-product-blend {
+  mix-blend-mode: multiply;
+}
+
+/* Screen reader skip link */
+.skip-to-content {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: var(--brand-primary);
+  color: var(--hakasi-white);
+  padding: 0.75rem 1.25rem;
+  font-weight: 600;
+}
+
+.skip-to-content:focus {
+  left: 0.75rem;
+  top: 0.75rem;
+  border-radius: 8px;
+}
+
+/* Article section headings */
+.article-prose h2 {
+  color: var(--brand-primary);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-top: 2.25rem;
+  margin-bottom: 0.875rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--brand-ice);
+  scroll-margin-top: 6rem;
+}
+
+.article-prose h3 {
+  color: var(--brand-secondary);
+  font-size: 1.175rem;
+  font-weight: 600;
+  line-height: 1.4;
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+  scroll-margin-top: 6rem;
+}
+
+.article-prose p {
+  margin-bottom: 1rem;
+  max-width: 72ch;
+}
